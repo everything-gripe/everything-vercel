@@ -1,0 +1,24 @@
+{
+  "name": "piefed-for-everything",
+  "version": "0.1.0",
+  "description": "Connect with PieFed instances seamlessly through the Everything middleware. Simplify integration and streamline API access with PieFed for Everything.",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test test/*.test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "everything-sdk": "file:../everything-sdk"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.9.0"
+  },
+  "files": [
+    "lib"
+  ]
+}

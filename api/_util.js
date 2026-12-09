@@ -2,6 +2,7 @@ import {IService, Unimplemented} from "everything-sdk";
 import {createEvent, getHeader, getRequestURL, H3Event} from "h3"
 import LemmyService from "lemmy-for-everything"
 import MbinService from "mbin-for-everything"
+import PieFedService from "piefed-for-everything"
 import {lemmyAuthHeaders} from "./_helpers.js"
 
 /** Map `everything-service` / subdomain → IService class. */
@@ -10,6 +11,7 @@ export const DEFAULT_SERVICES = {
     mbin: MbinService,
     /** Alias: historical kbin subdomain / query value. */
     kbin: MbinService,
+    piefed: PieFedService,
 }
 
 const services = DEFAULT_SERVICES
@@ -71,9 +73,7 @@ async function getService(event) {
         }
     }
 
-    const Service = services[serviceName]
-    if (!Service) {
-        throw new Error(`unknown everything-service: ${serviceName}`)
-    }
-    return new Service().init(serviceOptions)
+    return new services[serviceName]().init(serviceOptions)
+    // const imported = await import(`${serviceName}-for-everything`)
+    // return new (imported.default?.default || imported.default)()
 }
