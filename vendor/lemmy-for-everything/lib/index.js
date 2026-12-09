@@ -88,7 +88,7 @@ class LemmyService {
         this.defaultInstance = process.env.LEMMY_DEFAULT_INSTANCE;
         this.kbinDefaultInstance = process.env.LEMMY_DEFAULT_INSTANCE;
         this.buildPost = (postView) => __awaiter(this, void 0, void 0, function* () {
-            const id = this.inputAtNonDefaultInstance(postView.post.id.toString(), this.inputInfo.instance);
+            const id = this.inputAtNonDefaultInstance(postView.post.id.toString(), this.inputInfo.instance || '');
             const title = postView.post.name;
             const postSubreddit = this.inputAtNonDefaultInstance(postView.community.name, new URL(postView.community.actor_id).host);
             const subredditNamePrefixed = `r/${postSubreddit}`;
@@ -134,7 +134,7 @@ class LemmyService {
         this.buildComment = (commentView) => {
             const id = commentView.comment.id.toString();
             const parentId = getParentId(commentView);
-            const postId = this.inputAtNonDefaultInstance(commentView.post.id.toString(), this.inputInfo.instance);
+            const postId = this.inputAtNonDefaultInstance(commentView.post.id.toString(), this.inputInfo.instance || '');
             const postSubreddit = this.inputAtNonDefaultInstance(commentView.community.name, new URL(commentView.community.actor_id).host);
             const subredditNamePrefixed = `r/${postSubreddit}`;
             const author = this.inputAtNonDefaultInstance(commentView.creator.name, new URL(commentView.creator.actor_id).host);
@@ -269,9 +269,10 @@ class LemmyService {
     }
     setClient(input = '', { ids, group, search } = {}) {
         var _a;
-        const [primaryInput, inputInstance] = input.split('@');
-        const [postId, postInstance] = (ids === null || ids === void 0 ? void 0 : ids.postId.split('@')) || [];
-        const [groupName, groupInstance] = (group === null || group === void 0 ? void 0 : group.split('@')) || [];
+        // Everything public URLs use host:entity; Lemmy wire format uses name@host.
+        const [primaryInput, inputInstance] = splitEntity(input);
+        const [postId = '', postInstance] = (ids === null || ids === void 0 ? void 0 : ids.postId) ? splitEntity(ids.postId) : ['', undefined];
+        const [, groupInstance] = group ? splitEntity(group) : ['', undefined];
         const instance = (postId ? postInstance : groupInstance || inputInstance);
         const instanceOrDefault = instance || this.defaultInstance;
         const connectionInstance = instanceOrDefault === kbin ? this.kbinDefaultInstance : search ? this.searchInstance : instanceOrDefault;
@@ -413,9 +414,10 @@ class LemmyService {
             var _b;
             if (!this.setClient(username))
                 return new everything_sdk_1.Unimplemented();
+            // Lemmy 0.19 rejects limit:0 on getPersonDetails ("unknown"); omit limit
+            // when we only need the person_view for /user/.../about.
             const personDetailsResponse = yield this.client.getPersonDetails({
                 username: (_b = this.inputInfo.inputAtInstance) === null || _b === void 0 ? void 0 : _b.toLowerCase(),
-                limit: 0
             });
             return this.buildUser(personDetailsResponse.person_view);
         });
@@ -534,6 +536,19 @@ function capitalizeFirstLetter(str) {
     const firstChar = str.charAt(0).toUpperCase();
     const restOfString = str.slice(1);
     return firstChar + restOfString;
+}
+/** Split Everything `host:entity` or Lemmy `name@host` into [entity, host?]. */
+function splitEntity(value) {
+    const at = value.indexOf('@');
+    if (at !== -1) {
+        return [value.slice(0, at), value.slice(at + 1) || undefined];
+    }
+    // host:entity — host contains dots; entity is the last colon segment
+    const colon = value.lastIndexOf(':');
+    if (colon !== -1 && value.includes('.', 0) && colon > value.indexOf('.')) {
+        return [value.slice(colon + 1), value.slice(0, colon) || undefined];
+    }
+    return [value, undefined];
 }
 // export function buildHtmlRedirect(path) {
 //     if (path.matches)

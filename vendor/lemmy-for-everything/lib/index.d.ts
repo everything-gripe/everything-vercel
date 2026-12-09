@@ -3,7 +3,7 @@ import { CommentView, CommunityView, LemmyHttp, PersonView, PostView } from "lem
 interface InputInfo {
     primaryInput: string;
     inputAtInstance: string | undefined;
-    instance: string;
+    instance: string | undefined;
     postId: string;
 }
 export default class LemmyService implements IService {

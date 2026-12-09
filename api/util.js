@@ -16,15 +16,24 @@ if (!process.env.VERCEL_ENV) {
  */
 export default function handler(handler) {
     return async function (request, response){
-        const event = createEvent(request, response)
-        const service = await getService(event)
-        const result = await handler(request, response, service)
+        try {
+            const event = createEvent(request, response)
+            const service = await getService(event)
+            const result = await handler(request, response, service)
 
-        if (result instanceof Unimplemented) {
-            response.status(result.status)
+            if (result instanceof Unimplemented) {
+                response.status(result.status)
+            }
+
+            response.json(result)
+        } catch (error) {
+            const message = error?.message || String(error)
+            const notFound = /couldnt_find|not_found|unknown/i.test(message)
+            response.status(notFound ? 404 : 502).json({
+                error: true,
+                message,
+            })
         }
-
-        response.json(result)
     }
 }
 
