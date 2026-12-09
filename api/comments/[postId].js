@@ -1,4 +1,4 @@
-﻿import handler from "../util";
+﻿import handler from "../_util.js";
 
 export default handler(async function (request, response, service) {
     const limit = Number(request.query.limit ?? 25)

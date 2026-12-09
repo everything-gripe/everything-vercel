@@ -2,6 +2,7 @@
 import {createEvent, getHeader, getRequestURL, H3Event} from "h3"
 import LemmyService from "lemmy-for-everything"
 import KbinService from "kbin-for-everything"
+import {lemmyAuthHeaders} from "./_helpers.js"
 
 const services = {lemmy: LemmyService, kbin: KbinService}
 
@@ -16,15 +17,24 @@ if (!process.env.VERCEL_ENV) {
  */
 export default function handler(handler) {
     return async function (request, response){
-        const event = createEvent(request, response)
-        const service = await getService(event)
-        const result = await handler(request, response, service)
+        try {
+            const event = createEvent(request, response)
+            const service = await getService(event)
+            const result = await handler(request, response, service)
 
-        if (result instanceof Unimplemented) {
-            response.status(result.status)
+            if (result instanceof Unimplemented) {
+                response.status(result.status)
+            }
+
+            response.json(result)
+        } catch (error) {
+            const message = error?.message || String(error)
+            const notFound = /couldnt_find|not_found|unknown/i.test(message)
+            response.status(notFound ? 404 : 502).json({
+                error: true,
+                message,
+            })
         }
-
-        response.json(result)
     }
 }
 
@@ -48,7 +58,8 @@ async function getService(event) {
         headers: {
             "user-agent": userAgent,
             "x-forwarded-for": forwardedFor,
-            "x-real-ip": realIp
+            "x-real-ip": realIp,
+            ...lemmyAuthHeaders(event.node.req),
         }
     }
 

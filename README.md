@@ -2,27 +2,45 @@
 
 [![License](https://img.shields.io/badge/license-ISC-blue.svg)](LICENSE.md)
 
-Everything Vercel is a generic implementation of the Everything API guidelines through the [IService](https://github.com/everything-gripe/everything-sdk/blob/master/service.ts) interface defined in the [Everything SDK](https://github.com/everything-gripe/everything-sdk), for hosting with Vercel. It allows you to connect to services through the Everything middleware, providing a unified interface for making requests.
+Everything Vercel hosts Reddit-shaped HTTP handlers on Vercel and delegates to `IService` adapters from the Everything SDK (Lemmy, Kbin).
 
-## Features
+## Vendored adapters
 
-- Easy hosting on Vercel
-- Seamless integration with services
-- Consolidated API access through the Everything middleware
-- Streamlined request handling
+`lemmy-for-everything` and `everything-sdk` are vendored under `vendor/` so production installs do not require npm publish or GitHub package fetches (important on Vercel Hobby with GitHub API limits).
+
+Refresh after changing those sibling repos:
+
+```bash
+npm run vendor:refresh
+npm install
+```
 
 ## Getting Started
 
-To get started with Everything Vercel, follow these steps:
+1. Clone this repository (with sibling `everything-sdk` / `lemmy-for-everything` checkouts if refreshing vendor)
+2. `npm install`
+3. `npm run start:dev`
+4. Call through Everything middleware, e.g. `https://everything.gripe/user/localhost:3000:<username>?everything-service=lemmy`
 
-1. Clone the repository: `git clone https://github.com/everything-gripe/everything-vercel.git`
-2. Install the required dependencies: `npm install`
-3. Start the development server: `npm run start:dev`
-4. Access services through the Everything middleware by constructing the request URL in the format: `https://everything.gripe/user/localhost:3000:<username>?everything-service=<service>`
+## Write and session routes (Reddit → `IService`)
 
-## Contributing
+| Reddit path | `IService` method | Notes |
+|-------------|-------------------|--------|
+| `POST /api/vote` | `vote` | Form: `id`, `dir` (-1/0/1) |
+| `POST /api/save` | `save` | `save: true` |
+| `POST /api/unsave` | `save` | `save: false` |
+| `POST /api/subscribe` | `subscribe` | `sr`, `action` (`sub`/`unsub`) |
+| `POST /api/submit` | `submitPost` | `sr`, `title`, `text` or `url` |
+| `POST /api/comment` | `submitComment` | `thing_id`, `text` |
+| `POST /api/editusertext` | `edit` | `thing_id`, `text` |
+| `POST /api/del` | `delete` | `id` |
+| `GET /api/v1/me` | `getMe` | Bearer / Everything-wrapped token |
+| `GET /message/inbox` (+`.json`) | `getInbox` | `where=inbox` |
+| `GET /message/unread` | `getInbox` | `where=unread` |
+| `GET /message/sent` | `getInbox` | `where=sent` |
+| `POST /api/read_message` | `markRead` | Optional; adapter-dependent |
 
-Contributions are welcome! If you would like to contribute to Everything Vercel, please follow the guidelines outlined in [CONTRIBUTING.md](CONTRIBUTING.md).
+`Authorization` is forwarded to adapters (native Lemmy JWT or Everything OAuth bearer JSON with `accessToken`).
 
 ## License
 

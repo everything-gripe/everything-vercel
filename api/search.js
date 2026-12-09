@@ -1,4 +1,4 @@
-import handler from "./util";
+import handler from "./_util.js";
 import {Everything} from "everything-sdk";
 
 export default handler(async function (request, response, service) {
