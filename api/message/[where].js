@@ -1,4 +1,4 @@
-import handler from "../util";
+import handler from "../_util.js";
 
 const allowed = new Set(['inbox', 'unread', 'sent'])
 

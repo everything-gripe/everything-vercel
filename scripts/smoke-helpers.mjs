@@ -4,7 +4,7 @@ import {
     parseVoteDirection,
     readFormBody,
     resolveSubreddit,
-} from '../api/helpers.js'
+} from '../api/_helpers.js'
 
 assert.deepEqual(
     lemmyAuthHeaders({

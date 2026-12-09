@@ -2,7 +2,7 @@
 import {createEvent, getHeader, getRequestURL, H3Event} from "h3"
 import LemmyService from "lemmy-for-everything"
 import KbinService from "kbin-for-everything"
-import {lemmyAuthHeaders} from "./helpers.js"
+import {lemmyAuthHeaders} from "./_helpers.js"
 
 const services = {lemmy: LemmyService, kbin: KbinService}
 
