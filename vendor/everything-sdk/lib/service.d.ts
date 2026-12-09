@@ -91,6 +91,68 @@ export interface SearchOptions {
     searchType: SearchType | Array<SearchType>;
     searchInGroup?: boolean;
 }
+/** Reddit-shaped minimal success for void-like mutations. */
+export declare class Success {
+    readonly ok: true;
+}
+export type VoteDirection = -1 | 0 | 1;
+export type SubscribeAction = 'sub' | 'unsub';
+export type InboxWhere = 'inbox' | 'unread' | 'sent';
+export type GetMeResult = Result<EverythingData<User>>;
+export type VoteResult = Result<{
+    id: Id;
+    likes: VoteDirection;
+}>;
+export type SaveResult = Result<Success>;
+export type HideResult = Result<Success>;
+export type SubscribeResult = Result<EverythingData<Group>>;
+export type SubmitPostResult = Result<EverythingData<Post>>;
+export type SubmitCommentResult = Result<EverythingData<Comment>>;
+export type EditResult = Result<EverythingData<Post | Comment>>;
+export type DeleteResult = Result<Success>;
+export type GetInboxResult = Result<EverythingData<List<Post | Comment>>>;
+export type MarkReadResult = Result<Success>;
+export interface VoteOptions {
+    id: Id;
+    direction: VoteDirection;
+}
+export interface SaveOptions {
+    id: Id;
+    save: boolean;
+}
+export interface HideOptions {
+    id: Id;
+    hide: boolean;
+}
+export interface SubscribeOptions {
+    group: Name;
+    action: SubscribeAction;
+}
+export interface SubmitPostOptions {
+    group: Name;
+    title: string;
+    text?: string;
+    url?: string;
+}
+export interface SubmitCommentOptions {
+    parentId: Id;
+    text: string;
+}
+export interface EditOptions {
+    id: Id;
+    text: string;
+}
+export interface DeleteOptions {
+    id: Id;
+}
+export interface GetInboxOptions {
+    where: InboxWhere;
+    limit?: Limit;
+    page?: Page;
+}
+export interface MarkReadOptions {
+    ids: Id[];
+}
 export interface IService {
     init(options?: ServiceOptions): IService;
     getGroup(getGroupOptions: GetGroupOptions): Promise<GetGroupResult>;
@@ -101,4 +163,39 @@ export interface IService {
     getNestedComments(getNestedCommentOptions: GetNestedCommentsOptions): Promise<GetNestedCommentsResult>;
     autocomplete(autocompleteOptions: AutocompleteOptions): Promise<AutocompleteResult>;
     search(searchOptions: SearchOptions): Promise<SearchResult>;
+    vote(voteOptions: VoteOptions): Promise<VoteResult>;
+    save(saveOptions: SaveOptions): Promise<SaveResult>;
+    hide?(hideOptions: HideOptions): Promise<HideResult>;
+    subscribe(subscribeOptions: SubscribeOptions): Promise<SubscribeResult>;
+    submitPost(submitPostOptions: SubmitPostOptions): Promise<SubmitPostResult>;
+    submitComment(submitCommentOptions: SubmitCommentOptions): Promise<SubmitCommentResult>;
+    edit(editOptions: EditOptions): Promise<EditResult>;
+    delete(deleteOptions: DeleteOptions): Promise<DeleteResult>;
+    getMe(): Promise<GetMeResult>;
+    getInbox(getInboxOptions: GetInboxOptions): Promise<GetInboxResult>;
+    markRead?(markReadOptions: MarkReadOptions): Promise<MarkReadResult>;
+}
+/** Default `IService` implementation; override methods adapters support. */
+export declare abstract class BaseService implements IService {
+    options?: ServiceOptions;
+    init(options?: ServiceOptions): IService;
+    getGroup(_getGroupOptions: GetGroupOptions): Promise<GetGroupResult>;
+    getPost(_getPostOptions: GetPostOptions): Promise<GetPostResult>;
+    getUser(_getUserOptions: GetUserOptions): Promise<GetUserResult>;
+    getPosts(_getPostsOptions: GetPostsOptions): Promise<GetPostsResult>;
+    getUserDetails(_getUserDetailsOptions: GetUserDetailsOptions): Promise<GetUserDetailsResult>;
+    getNestedComments(_getNestedCommentOptions: GetNestedCommentsOptions): Promise<GetNestedCommentsResult>;
+    autocomplete(_autocompleteOptions: AutocompleteOptions): Promise<AutocompleteResult>;
+    search(_searchOptions: SearchOptions): Promise<SearchResult>;
+    vote(_voteOptions: VoteOptions): Promise<VoteResult>;
+    save(_saveOptions: SaveOptions): Promise<SaveResult>;
+    hide(_hideOptions: HideOptions): Promise<HideResult>;
+    subscribe(_subscribeOptions: SubscribeOptions): Promise<SubscribeResult>;
+    submitPost(_submitPostOptions: SubmitPostOptions): Promise<SubmitPostResult>;
+    submitComment(_submitCommentOptions: SubmitCommentOptions): Promise<SubmitCommentResult>;
+    edit(_editOptions: EditOptions): Promise<EditResult>;
+    delete(_deleteOptions: DeleteOptions): Promise<DeleteResult>;
+    getMe(): Promise<GetMeResult>;
+    getInbox(_getInboxOptions: GetInboxOptions): Promise<GetInboxResult>;
+    markRead(_markReadOptions: MarkReadOptions): Promise<MarkReadResult>;
 }

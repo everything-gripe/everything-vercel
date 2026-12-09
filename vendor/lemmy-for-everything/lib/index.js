@@ -20,6 +20,7 @@ var __rest = (this && this.__rest) || function (s, e) {
     return t;
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.getMoreNestedComments = getMoreNestedComments;
 const everything_sdk_1 = require("everything-sdk");
 const lemmy_js_client_1 = require("lemmy-js-client");
 const maxQuery = 50;
@@ -87,6 +88,29 @@ class LemmyService {
         this.serviceDomain = process.env.LEMMY_SERVICE_DOMAIN;
         this.defaultInstance = process.env.LEMMY_DEFAULT_INSTANCE;
         this.kbinDefaultInstance = process.env.LEMMY_DEFAULT_INSTANCE;
+        this.buildInboxPrivateMessage = (pm) => {
+            const createdUtc = Math.floor(new Date(pm.private_message.published).getTime() / 1000);
+            const author = this.inputAtNonDefaultInstance(pm.creator.name, new URL(pm.creator.actor_id).host);
+            const id = pm.private_message.id.toString();
+            return everything_sdk_1.Everything.comment({
+                id,
+                name: `${everything_sdk_1.Kind.Comment}_${id}`,
+                body: pm.private_message.content,
+                author,
+                author_fullname: `${everything_sdk_1.Kind.User}_${pm.creator.id}`,
+                created_utc: createdUtc,
+                created: createdUtc,
+                score: 0,
+                ups: 0,
+                downs: 0,
+                depth: 0,
+                parent_id: `${everything_sdk_1.Kind.Comment}_${id}`,
+                link_id: `${everything_sdk_1.Kind.Post}_${id}`,
+                subreddit: 'messages',
+                subreddit_name_prefixed: 'r/messages',
+                permalink: `/message/inbox/${id}`,
+            }).buildHtmlFromMarkdown();
+        };
         this.buildPost = (postView) => __awaiter(this, void 0, void 0, function* () {
             const id = this.inputAtNonDefaultInstance(postView.post.id.toString(), this.inputInfo.instance || '');
             const title = postView.post.name;
@@ -266,6 +290,264 @@ class LemmyService {
     init(options) {
         this.options = options;
         return this;
+    }
+    /** Authenticated calls against the logged-in user's home instance (JWT in `options.headers`). */
+    setAuthClient(instance) {
+        var _a;
+        const instanceOrDefault = (instance || this.defaultInstance).toLowerCase();
+        this.client = new lemmy_js_client_1.LemmyHttp(`https://${instanceOrDefault}`, { headers: (_a = this.options) === null || _a === void 0 ? void 0 : _a.headers });
+        this.inputInfo = { primaryInput: '', inputAtInstance: undefined, instance, postId: '' };
+        return true;
+    }
+    setClientForThing(parsed) {
+        var _a;
+        const instanceOrDefault = (parsed.instance || this.defaultInstance).toLowerCase();
+        this.client = new lemmy_js_client_1.LemmyHttp(`https://${instanceOrDefault}`, { headers: (_a = this.options) === null || _a === void 0 ? void 0 : _a.headers });
+        this.inputInfo = {
+            primaryInput: '',
+            inputAtInstance: undefined,
+            instance: parsed.instance,
+            postId: parsed.kind === everything_sdk_1.Kind.Post ? parsed.numericId : '',
+        };
+        return true;
+    }
+    resolveCommunityId(group) {
+        return __awaiter(this, void 0, void 0, function* () {
+            var _a;
+            if (!this.setClient(group))
+                return undefined;
+            const communityResponse = yield this.client.getCommunity({
+                name: (_a = this.inputInfo.inputAtInstance) === null || _a === void 0 ? void 0 : _a.toLowerCase(),
+            });
+            return communityResponse.community_view.community.id;
+        });
+    }
+    lemmyScore(direction) {
+        if (direction === 1)
+            return 1;
+        if (direction === -1)
+            return -1;
+        return 0;
+    }
+    vote(_a) {
+        return __awaiter(this, arguments, void 0, function* ({ id, direction }) {
+            const parsed = parseThingId(id);
+            if (!this.setClientForThing(parsed))
+                return new everything_sdk_1.Unimplemented();
+            const score = this.lemmyScore(direction);
+            if (parsed.kind === everything_sdk_1.Kind.Comment) {
+                yield this.client.likeComment({ comment_id: Number(parsed.numericId), score });
+            }
+            else {
+                yield this.client.likePost({ post_id: Number(parsed.numericId), score });
+            }
+            return { id: parsed.numericId, likes: direction };
+        });
+    }
+    save(_a) {
+        return __awaiter(this, arguments, void 0, function* ({ id, save }) {
+            const parsed = parseThingId(id);
+            if (!this.setClientForThing(parsed))
+                return new everything_sdk_1.Unimplemented();
+            if (parsed.kind === everything_sdk_1.Kind.Comment) {
+                yield this.client.saveComment({ comment_id: Number(parsed.numericId), save });
+            }
+            else {
+                yield this.client.savePost({ post_id: Number(parsed.numericId), save });
+            }
+            return new everything_sdk_1.Success();
+        });
+    }
+    subscribe(_a) {
+        return __awaiter(this, arguments, void 0, function* ({ group, action }) {
+            var _b;
+            const communityId = yield this.resolveCommunityId(group);
+            if (communityId === undefined)
+                return new everything_sdk_1.Unimplemented();
+            if (!this.setAuthClient((_b = this.inputInfo) === null || _b === void 0 ? void 0 : _b.instance))
+                return new everything_sdk_1.Unimplemented();
+            const communityResponse = yield this.client.followCommunity({
+                community_id: communityId,
+                follow: action === 'sub',
+            });
+            return this.buildGroup(communityResponse.community_view, group);
+        });
+    }
+    submitPost(_a) {
+        return __awaiter(this, arguments, void 0, function* ({ group, title, text, url }) {
+            var _b;
+            const communityId = yield this.resolveCommunityId(group);
+            if (communityId === undefined)
+                return new everything_sdk_1.Unimplemented();
+            if (!this.setAuthClient((_b = this.inputInfo) === null || _b === void 0 ? void 0 : _b.instance))
+                return new everything_sdk_1.Unimplemented();
+            const postResponse = yield this.client.createPost({
+                name: title,
+                community_id: communityId,
+                body: text,
+                url: text ? undefined : url,
+            });
+            this.inputInfo = Object.assign(Object.assign({}, this.inputInfo), { instance: this.inputInfo.instance, postId: postResponse.post_view.post.id.toString() });
+            return this.buildPost(postResponse.post_view);
+        });
+    }
+    submitComment(_a) {
+        return __awaiter(this, arguments, void 0, function* ({ parentId, text }) {
+            const parsed = parseThingId(parentId);
+            if (!this.setClientForThing(parsed))
+                return new everything_sdk_1.Unimplemented();
+            let postId;
+            let parentCommentId;
+            if (parsed.kind === everything_sdk_1.Kind.Comment) {
+                parentCommentId = Number(parsed.numericId);
+                const commentResponse = yield this.client.getComment({ id: parentCommentId });
+                postId = commentResponse.comment_view.post.id;
+                this.inputInfo = Object.assign(Object.assign({}, this.inputInfo), { postId: postId.toString() });
+            }
+            else {
+                postId = Number(parsed.numericId);
+            }
+            const commentResponse = yield this.client.createComment({
+                content: text,
+                post_id: postId,
+                parent_id: parentCommentId,
+            });
+            return this.buildComment(commentResponse.comment_view);
+        });
+    }
+    edit(_a) {
+        return __awaiter(this, arguments, void 0, function* ({ id, text }) {
+            const parsed = parseThingId(id);
+            if (!this.setClientForThing(parsed))
+                return new everything_sdk_1.Unimplemented();
+            if (parsed.kind === everything_sdk_1.Kind.Comment) {
+                const commentResponse = yield this.client.editComment({
+                    comment_id: Number(parsed.numericId),
+                    content: text,
+                });
+                return this.buildComment(commentResponse.comment_view);
+            }
+            const postResponse = yield this.client.editPost({
+                post_id: Number(parsed.numericId),
+                body: text,
+            });
+            return this.buildPost(postResponse.post_view);
+        });
+    }
+    delete(_a) {
+        return __awaiter(this, arguments, void 0, function* ({ id }) {
+            const parsed = parseThingId(id);
+            if (!this.setClientForThing(parsed))
+                return new everything_sdk_1.Unimplemented();
+            if (parsed.kind === everything_sdk_1.Kind.Comment) {
+                yield this.client.deleteComment({ comment_id: Number(parsed.numericId), deleted: true });
+            }
+            else {
+                yield this.client.deletePost({ post_id: Number(parsed.numericId), deleted: true });
+            }
+            return new everything_sdk_1.Success();
+        });
+    }
+    getMe() {
+        return __awaiter(this, void 0, void 0, function* () {
+            var _a;
+            if (!this.setAuthClient())
+                return new everything_sdk_1.Unimplemented();
+            const site = yield this.client.getSite();
+            const localUser = (_a = site.my_user) === null || _a === void 0 ? void 0 : _a.local_user_view;
+            if (!localUser)
+                return new everything_sdk_1.Unimplemented();
+            return this.buildUser({
+                person: localUser.person,
+                counts: localUser.counts,
+                is_admin: false,
+            });
+        });
+    }
+    getInbox(_a) {
+        return __awaiter(this, arguments, void 0, function* ({ where, limit, page }) {
+            var _b;
+            if (!this.setAuthClient())
+                return new everything_sdk_1.Unimplemented();
+            const filters = {
+                limit: Math.min(limit !== null && limit !== void 0 ? limit : maxQuery, maxQuery),
+                page: Number(page || 1),
+                unread_only: where === 'unread',
+            };
+            if (where === 'sent') {
+                const site = yield this.client.getSite();
+                const creatorId = (_b = site.my_user) === null || _b === void 0 ? void 0 : _b.local_user_view.person.id;
+                if (creatorId === undefined)
+                    return new everything_sdk_1.Unimplemented();
+                const pmResponse = yield this.client.getPrivateMessages(Object.assign(Object.assign({}, filters), { creator_id: creatorId }));
+                const children = pmResponse.private_messages.map(pm => this.buildInboxPrivateMessage(pm));
+                children.sort((a, b) => b.data.created_utc - a.data.created_utc);
+                return everything_sdk_1.Everything.list({
+                    dist: children.length,
+                    children,
+                });
+            }
+            const [repliesResponse, mentionsResponse, pmResponse] = yield Promise.all([
+                this.client.getReplies(filters),
+                this.client.getPersonMentions(filters),
+                this.client.getPrivateMessages(filters),
+            ]);
+            const children = [];
+            for (const reply of repliesResponse.replies) {
+                this.inputInfo = Object.assign(Object.assign({}, this.inputInfo), { instance: new URL(reply.community.actor_id).host, postId: reply.post.id.toString() });
+                children.push(this.buildComment(reply));
+            }
+            for (const mention of mentionsResponse.mentions) {
+                this.inputInfo = Object.assign(Object.assign({}, this.inputInfo), { instance: new URL(mention.community.actor_id).host, postId: mention.post.id.toString() });
+                children.push(this.buildComment(mention));
+            }
+            for (const pm of pmResponse.private_messages) {
+                children.push(this.buildInboxPrivateMessage(pm));
+            }
+            children.sort((a, b) => b.data.created_utc - a.data.created_utc);
+            return everything_sdk_1.Everything.list({
+                dist: children.length,
+                children: children.slice(0, filters.limit),
+            });
+        });
+    }
+    markRead(_a) {
+        return __awaiter(this, arguments, void 0, function* ({ ids }) {
+            if (!this.setAuthClient())
+                return new everything_sdk_1.Unimplemented();
+            for (const id of ids) {
+                const parsed = parseThingId(id);
+                const numericId = Number(parsed.numericId);
+                try {
+                    yield this.client.markPrivateMessageAsRead({
+                        private_message_id: numericId,
+                        read: true,
+                    });
+                    continue;
+                }
+                catch (_b) {
+                    // not a private message id
+                }
+                const replies = yield this.client.getReplies({ limit: maxQuery, unread_only: true });
+                const reply = replies.replies.find(r => r.comment.id === numericId);
+                if (reply) {
+                    yield this.client.markCommentReplyAsRead({
+                        comment_reply_id: reply.comment_reply.id,
+                        read: true,
+                    });
+                    continue;
+                }
+                const mentions = yield this.client.getPersonMentions({ limit: maxQuery, unread_only: true });
+                const mention = mentions.mentions.find(m => m.comment.id === numericId);
+                if (mention) {
+                    yield this.client.markPersonMentionAsRead({
+                        person_mention_id: mention.person_mention.id,
+                        read: true,
+                    });
+                }
+            }
+            return new everything_sdk_1.Success();
+        });
     }
     setClient(input = '', { ids, group, search } = {}) {
         var _a;
@@ -537,6 +819,19 @@ function capitalizeFirstLetter(str) {
     const restOfString = str.slice(1);
     return firstChar + restOfString;
 }
+/** Parse Reddit-style fullnames (`t3_123`, `t1_456`) or bare ids with optional `@instance`. */
+function parseThingId(id) {
+    if (id.startsWith(`${everything_sdk_1.Kind.Post}_`)) {
+        const [numericId, instance] = splitEntity(id.slice(`${everything_sdk_1.Kind.Post}_`.length));
+        return { kind: everything_sdk_1.Kind.Post, numericId, instance };
+    }
+    if (id.startsWith(`${everything_sdk_1.Kind.Comment}_`)) {
+        const [numericId, instance] = splitEntity(id.slice(`${everything_sdk_1.Kind.Comment}_`.length));
+        return { kind: everything_sdk_1.Kind.Comment, numericId, instance };
+    }
+    const [numericId, instance] = splitEntity(id);
+    return { kind: everything_sdk_1.Kind.Post, numericId, instance };
+}
 /** Split Everything `host:entity` or Lemmy `name@host` into [entity, host?]. */
 function splitEntity(value) {
     const at = value.indexOf('@');
@@ -553,8 +848,17 @@ function splitEntity(value) {
 // export function buildHtmlRedirect(path) {
 //     if (path.matches)
 // }
-// export async function getMoreNestedComments({ids, limit, depth, sort, subreddit}) {
-//
-// }
+/**
+ * Reddit `/api/morechildren` equivalent. Lemmy returns full comment trees from `getComments`;
+ * this stub satisfies clients that call the route without loading extra children.
+ */
+function getMoreNestedComments(_options) {
+    return __awaiter(this, void 0, void 0, function* () {
+        return [
+            everything_sdk_1.Everything.list({ dist: 0, children: [] }),
+            everything_sdk_1.Everything.list({ children: [] }),
+        ];
+    });
+}
 const sortTypes = ["Active", "Hot", "New", "Old", "TopDay", "TopWeek", "TopMonth", "TopYear", "TopAll", "MostComments", "NewComments", "TopHour", "TopSixHour", "TopTwelveHour", "TopThreeMonths", "TopSixMonths", "TopNineMonths"];
 const commentSortTypes = ["Hot", "Top", "New", "Old"];

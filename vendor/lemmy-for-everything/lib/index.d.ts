@@ -1,5 +1,10 @@
-import { AutocompleteOptions, AutocompleteResult, Comment, CommentIds, EverythingData, GetGroupOptions, GetGroupResult, GetNestedCommentsOptions, GetNestedCommentsResult, GetPostOptions, GetPostResult, GetPostsOptions, GetPostsResult, GetUserDetailsOptions, GetUserDetailsResult, GetUserOptions, GetUserResult, Group, IService, Post, SearchOptions, SearchResult, ServiceOptions, User } from "everything-sdk";
-import { CommentView, CommunityView, LemmyHttp, PersonView, PostView } from "lemmy-js-client";
+import { AutocompleteOptions, AutocompleteResult, Comment, CommentIds, DeleteOptions, DeleteResult, EditOptions, EditResult, EverythingData, GetGroupOptions, GetGroupResult, GetInboxOptions, GetInboxResult, GetMeResult, GetNestedCommentsOptions, GetNestedCommentsResult, GetPostOptions, GetPostResult, GetPostsOptions, GetPostsResult, GetUserDetailsOptions, GetUserDetailsResult, GetUserOptions, GetUserResult, Group, IService, Kind, MarkReadOptions, MarkReadResult, Post, SaveOptions, SaveResult, SearchOptions, SearchResult, ServiceOptions, SubmitCommentOptions, SubmitCommentResult, SubmitPostOptions, SubmitPostResult, SubscribeOptions, SubscribeResult, User, VoteDirection, VoteOptions, VoteResult } from "everything-sdk";
+import { CommentView, CommunityView, LemmyHttp, PersonView, PostView, PrivateMessageView } from "lemmy-js-client";
+type ParsedThingId = {
+    kind: Kind.Post | Kind.Comment;
+    numericId: string;
+    instance?: string;
+};
 interface InputInfo {
     primaryInput: string;
     inputAtInstance: string | undefined;
@@ -14,7 +19,29 @@ export default class LemmyService implements IService {
     options?: ServiceOptions;
     client?: LemmyHttp;
     inputInfo?: InputInfo;
-    init(options?: ServiceOptions): typeof this;
+    init(options?: ServiceOptions): IService;
+    /** Authenticated calls against the logged-in user's home instance (JWT in `options.headers`). */
+    setAuthClient(instance?: string): this is {
+        client: LemmyHttp;
+        inputInfo: InputInfo;
+    };
+    setClientForThing(parsed: ParsedThingId): this is {
+        client: LemmyHttp;
+        inputInfo: InputInfo;
+    };
+    resolveCommunityId(group: string): Promise<number | undefined>;
+    lemmyScore(direction: VoteDirection): number;
+    vote({ id, direction }: VoteOptions): Promise<VoteResult>;
+    save({ id, save }: SaveOptions): Promise<SaveResult>;
+    subscribe({ group, action }: SubscribeOptions): Promise<SubscribeResult>;
+    submitPost({ group, title, text, url }: SubmitPostOptions): Promise<SubmitPostResult>;
+    submitComment({ parentId, text }: SubmitCommentOptions): Promise<SubmitCommentResult>;
+    edit({ id, text }: EditOptions): Promise<EditResult>;
+    delete({ id }: DeleteOptions): Promise<DeleteResult>;
+    getMe(): Promise<GetMeResult>;
+    getInbox({ where, limit, page }: GetInboxOptions): Promise<GetInboxResult>;
+    markRead({ ids }: MarkReadOptions): Promise<MarkReadResult>;
+    buildInboxPrivateMessage: (pm: PrivateMessageView) => EverythingData<Comment>;
     setClient(input?: string, { ids, group, search }?: {
         ids?: CommentIds;
         group?: string;
@@ -38,4 +65,9 @@ export default class LemmyService implements IService {
     nestComments: (ids: CommentIds, flatComments: CommentView[]) => Array<EverythingData<Comment>>;
     inputAtNonDefaultInstance: (input: string, instance: string) => string;
 }
+/**
+ * Reddit `/api/morechildren` equivalent. Lemmy returns full comment trees from `getComments`;
+ * this stub satisfies clients that call the route without loading extra children.
+ */
+export declare function getMoreNestedComments(_options: GetNestedCommentsOptions): Promise<GetNestedCommentsResult>;
 export {};

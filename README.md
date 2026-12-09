@@ -22,6 +22,26 @@ npm install
 3. `npm run start:dev`
 4. Call through Everything middleware, e.g. `https://everything.gripe/user/localhost:3000:<username>?everything-service=lemmy`
 
+## Write and session routes (Reddit → `IService`)
+
+| Reddit path | `IService` method | Notes |
+|-------------|-------------------|--------|
+| `POST /api/vote` | `vote` | Form: `id`, `dir` (-1/0/1) |
+| `POST /api/save` | `save` | `save: true` |
+| `POST /api/unsave` | `save` | `save: false` |
+| `POST /api/subscribe` | `subscribe` | `sr`, `action` (`sub`/`unsub`) |
+| `POST /api/submit` | `submitPost` | `sr`, `title`, `text` or `url` |
+| `POST /api/comment` | `submitComment` | `thing_id`, `text` |
+| `POST /api/editusertext` | `edit` | `thing_id`, `text` |
+| `POST /api/del` | `delete` | `id` |
+| `GET /api/v1/me` | `getMe` | Bearer / Everything-wrapped token |
+| `GET /message/inbox` (+`.json`) | `getInbox` | `where=inbox` |
+| `GET /message/unread` | `getInbox` | `where=unread` |
+| `GET /message/sent` | `getInbox` | `where=sent` |
+| `POST /api/read_message` | `markRead` | Optional; adapter-dependent |
+
+`Authorization` is forwarded to adapters (native Lemmy JWT or Everything OAuth bearer JSON with `accessToken`).
+
 ## License
 
 Everything Vercel is licensed under the [ISC License](LICENSE.md).

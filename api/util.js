@@ -2,6 +2,7 @@
 import {createEvent, getHeader, getRequestURL, H3Event} from "h3"
 import LemmyService from "lemmy-for-everything"
 import KbinService from "kbin-for-everything"
+import {lemmyAuthHeaders} from "./helpers.js"
 
 const services = {lemmy: LemmyService, kbin: KbinService}
 
@@ -57,7 +58,8 @@ async function getService(event) {
         headers: {
             "user-agent": userAgent,
             "x-forwarded-for": forwardedFor,
-            "x-real-ip": realIp
+            "x-real-ip": realIp,
+            ...lemmyAuthHeaders(event.node.req),
         }
     }
 

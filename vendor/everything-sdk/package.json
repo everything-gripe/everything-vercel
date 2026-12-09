@@ -1,6 +1,6 @@
 {
   "name": "everything-sdk",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Simplify integration with the Everything middleware using the Everything SDK. Streamline development and enhance app capabilities with defining types for Groups, Users, Posts, and Comments.",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
