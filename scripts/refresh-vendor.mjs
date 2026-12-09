@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Refresh vendored everything-sdk + lemmy-for-everything builds.
- * Expects sibling checkouts at ../everything-sdk and ../lemmy-for-everything.
+ * Refresh vendored everything-sdk + lemmy-for-everything + mbin-for-everything builds.
+ * Expects sibling checkouts at ../everything-sdk, ../lemmy-for-everything, ../kbin-for-everything.
  * Keeps Vercel installs off npm publish and off GitHub package fetches.
  */
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -13,6 +13,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const vendor = join(root, 'vendor')
 const sdkSrc = join(root, '..', 'everything-sdk')
 const lemmySrc = join(root, '..', 'lemmy-for-everything')
+const mbinSrc = join(root, '..', 'kbin-for-everything')
 
 function stripScripts(pkgPath, rewriteDeps) {
   const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'))
@@ -24,10 +25,12 @@ function stripScripts(pkgPath, rewriteDeps) {
 
 execSync('npm run build', { cwd: sdkSrc, stdio: 'inherit' })
 execSync('npm run build', { cwd: lemmySrc, stdio: 'inherit' })
+execSync('npm run build', { cwd: mbinSrc, stdio: 'inherit' })
 
 rmSync(vendor, { recursive: true, force: true })
 mkdirSync(join(vendor, 'everything-sdk'), { recursive: true })
 mkdirSync(join(vendor, 'lemmy-for-everything'), { recursive: true })
+mkdirSync(join(vendor, 'mbin-for-everything'), { recursive: true })
 
 cpSync(join(sdkSrc, 'package.json'), join(vendor, 'everything-sdk', 'package.json'))
 cpSync(join(sdkSrc, 'lib'), join(vendor, 'everything-sdk', 'lib'), { recursive: true })
@@ -39,4 +42,10 @@ stripScripts(join(vendor, 'lemmy-for-everything', 'package.json'), {
   'everything-sdk': 'file:../everything-sdk',
 })
 
-console.log('Vendored everything-sdk and lemmy-for-everything into vendor/')
+cpSync(join(mbinSrc, 'package.json'), join(vendor, 'mbin-for-everything', 'package.json'))
+cpSync(join(mbinSrc, 'lib'), join(vendor, 'mbin-for-everything', 'lib'), { recursive: true })
+stripScripts(join(vendor, 'mbin-for-everything', 'package.json'), {
+  'everything-sdk': 'file:../everything-sdk',
+})
+
+console.log('Vendored everything-sdk, lemmy-for-everything, and mbin-for-everything into vendor/')

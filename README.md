@@ -2,11 +2,11 @@
 
 [![License](https://img.shields.io/badge/license-ISC-blue.svg)](LICENSE.md)
 
-Everything Vercel hosts Reddit-shaped HTTP handlers on Vercel and delegates to `IService` adapters from the Everything SDK (Lemmy, Kbin).
+Everything Vercel hosts Reddit-shaped HTTP handlers on Vercel and delegates to `IService` adapters from the Everything SDK (Lemmy, Mbin).
 
 ## Vendored adapters
 
-`lemmy-for-everything` and `everything-sdk` are vendored under `vendor/` so production installs do not require npm publish or GitHub package fetches (important on Vercel Hobby with GitHub API limits).
+`lemmy-for-everything`, `mbin-for-everything`, and `everything-sdk` are vendored under `vendor/` so production installs do not require npm publish or GitHub package fetches (important on Vercel Hobby with GitHub API limits).
 
 Refresh after changing those sibling repos:
 
@@ -15,12 +15,32 @@ npm run vendor:refresh
 npm install
 ```
 
+### `DEFAULT_SERVICES` (Mbin)
+
+Service selection lives in `api/_util.js`:
+
+```js
+export const DEFAULT_SERVICES = {
+  lemmy: LemmyService,
+  mbin: MbinService,
+  kbin: MbinService, // alias for the old kbin subdomain / query value
+}
+```
+
+Point clients at Mbin with `?everything-service=mbin` (or host `mbin.*.gripe`). Configure the upstream instance via Vercel env:
+
+| Env | Default | Meaning |
+| --- | --- | --- |
+| `MBIN_API_BASE` | _(unset)_ | Full origin, e.g. `https://kbin.earth` |
+| `MBIN_DEFAULT_INSTANCE` | `kbin.earth` | Hostname when groups/users omit a host |
+| `MBIN_SERVICE_DOMAIN` | `mbin.z.gripe` | Public Everything domain for self urls |
+
 ## Getting Started
 
-1. Clone this repository (with sibling `everything-sdk` / `lemmy-for-everything` checkouts if refreshing vendor)
+1. Clone this repository (with sibling `everything-sdk` / `lemmy-for-everything` / `kbin-for-everything` checkouts if refreshing vendor)
 2. `npm install`
 3. `npm run start:dev`
-4. Call through Everything middleware, e.g. `https://everything.gripe/user/localhost:3000:<username>?everything-service=lemmy`
+4. Call through Everything middleware, e.g. `https://everything.gripe/r/random?everything-service=mbin`
 
 ## Write and session routes (Reddit → `IService`)
 
