@@ -1,11 +1,20 @@
-﻿import {IService, Unimplemented} from "everything-sdk";
+import {IService, Unimplemented} from "everything-sdk";
 import {createEvent, getHeader, getRequestURL, H3Event} from "h3"
 import LemmyService from "lemmy-for-everything"
-import KbinService from "kbin-for-everything"
+import MbinService from "mbin-for-everything"
 import PieFedService from "piefed-for-everything"
 import {lemmyAuthHeaders} from "./_helpers.js"
 
-const services = {lemmy: LemmyService, kbin: KbinService, piefed: PieFedService}
+/** Map `everything-service` / subdomain → IService class. */
+export const DEFAULT_SERVICES = {
+    lemmy: LemmyService,
+    mbin: MbinService,
+    /** Alias: historical kbin subdomain / query value. */
+    kbin: MbinService,
+    piefed: PieFedService,
+}
+
+const services = DEFAULT_SERVICES
 
 if (!process.env.VERCEL_ENV) {
     require('dotenv').config()

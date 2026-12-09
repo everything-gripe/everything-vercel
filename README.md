@@ -2,11 +2,11 @@
 
 [![License](https://img.shields.io/badge/license-ISC-blue.svg)](LICENSE.md)
 
-Everything Vercel hosts Reddit-shaped HTTP handlers on Vercel and delegates to `IService` adapters from the Everything SDK (Lemmy, Kbin, PieFed).
+Everything Vercel hosts Reddit-shaped HTTP handlers on Vercel and delegates to `IService` adapters from the Everything SDK (Lemmy, Mbin, PieFed).
 
 ## Vendored adapters
 
-`lemmy-for-everything`, `piefed-for-everything`, and `everything-sdk` are vendored under `vendor/` so production installs do not require npm publish or GitHub package fetches (important on Vercel Hobby with GitHub API limits).
+`lemmy-for-everything`, `mbin-for-everything`, `piefed-for-everything`, and `everything-sdk` are vendored under `vendor/` so production installs do not require npm publish or GitHub package fetches (important on Vercel Hobby with GitHub API limits).
 
 Refresh after changing those sibling repos:
 
@@ -14,6 +14,29 @@ Refresh after changing those sibling repos:
 npm run vendor:refresh
 npm install
 ```
+
+### `DEFAULT_SERVICES`
+
+Service selection lives in `api/_util.js`:
+
+```js
+export const DEFAULT_SERVICES = {
+  lemmy: LemmyService,
+  mbin: MbinService,
+  kbin: MbinService, // alias for the old kbin subdomain / query value
+  piefed: PieFedService,
+}
+```
+
+### Mbin
+
+Point clients at Mbin with `?everything-service=mbin` (or host `mbin.*.gripe`). Configure:
+
+| Env | Default | Meaning |
+| --- | --- | --- |
+| `MBIN_API_BASE` | _(unset)_ | Full origin, e.g. `https://kbin.earth` |
+| `MBIN_DEFAULT_INSTANCE` | `kbin.earth` | Hostname when groups/users omit a host |
+| `MBIN_SERVICE_DOMAIN` | `mbin.z.gripe` | Public Everything domain for self urls |
 
 ### PieFed
 
@@ -24,14 +47,12 @@ Register with `?everything-service=piefed` (or host `piefed.*.gripe`). The adapt
 | `PIEFED_DEFAULT_INSTANCE` | `piefed.world` | PieFed host used for all `/api/alpha` calls |
 | `PIEFED_SERVICE_DOMAIN` | _(unset)_ | Public host for self-post URLs |
 
-Core reads are implemented; writes return `Unimplemented` (400).
-
 ## Getting Started
 
-1. Clone this repository (with sibling `everything-sdk` / `lemmy-for-everything` / `piefed-for-everything` checkouts if refreshing vendor)
+1. Clone this repository (with sibling `everything-sdk` / `lemmy-for-everything` / `kbin-for-everything` / `piefed-for-everything` checkouts if refreshing vendor)
 2. `npm install`
 3. `npm run start:dev`
-4. Call through Everything middleware, e.g. `https://everything.gripe/r/strategy_games?everything-service=piefed`
+4. Call through Everything middleware, e.g. `https://everything.gripe/r/random?everything-service=mbin`
 
 ## Write and session routes (Reddit → `IService`)
 

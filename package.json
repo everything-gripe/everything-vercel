@@ -13,8 +13,8 @@
   "dependencies": {
     "everything-sdk": "file:./vendor/everything-sdk",
     "h3": "^1.15.0",
-    "kbin-for-everything": "^0.0.20",
     "lemmy-for-everything": "file:./vendor/lemmy-for-everything",
+    "mbin-for-everything": "file:./vendor/mbin-for-everything",
     "piefed-for-everything": "file:./vendor/piefed-for-everything"
   },
   "devDependencies": {
